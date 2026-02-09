@@ -1,0 +1,141 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                Int                    @id @default(autoincrement())
+  email             String                 @unique
+  password          String
+  name              String
+  badges            UserBadge[]
+  docs              Document[]
+  registrations     Registration[]
+  uploadedDocuments RegistrationDocument[] @relation("DocumentUploader")
+  verifiedDocuments RegistrationDocument[] @relation("DocumentVerifier")
+}
+
+model Badge {
+  id          Int               @id @default(autoincrement())
+  name        String            @unique
+  permissions BadgePermission[]
+  users       UserBadge[]
+}
+
+model Permission {
+  id     Int               @id @default(autoincrement())
+  code   String            @unique
+  badges BadgePermission[]
+}
+
+model BadgePermission {
+  badgeId      Int
+  permissionId Int
+  badge        Badge      @relation(fields: [badgeId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([badgeId, permissionId])
+}
+
+model UserBadge {
+  userId  Int
+  badgeId Int
+  user    User  @relation(fields: [userId], references: [id])
+  badge   Badge @relation(fields: [badgeId], references: [id])
+
+  @@id([userId, badgeId])
+}
+
+model Document {
+  id       Int    @id @default(autoincrement())
+  title    String
+  content  String
+  authorId Int
+  author   User   @relation(fields: [authorId], references: [id])
+}
+
+model Registration {
+  id                       String                 @id @default(uuid())
+  clientId                 Int?
+  client                   User?                  @relation(fields: [clientId], references: [id])
+  status                   String                 @default("draft")
+  proposedNameEn           String
+  alternativeName1         String?
+  alternativeName2         String?
+  alternativeName3         String?
+  companyType              String                 @default("private_limited")
+  businessActivities       String?
+  businessScopeDescription String?
+  shareCapitalAmount       Decimal                @default(1000.00) @db.Decimal(12, 2)
+  currency                 String                 @default("HKD") @db.VarChar(3)
+  totalShares              Int                    @default(1000)
+  bankingServicesSelection Json?
+  additionalServicesSelection Json?
+  declarationSigned        Boolean                @default(false)
+  declarationDate          DateTime?
+  createdAt                DateTime               @default(now())
+  updatedAt                DateTime               @updatedAt
+  isNomineeRequired        Boolean                @default(false)
+  stakeholders             Stakeholder[]
+  registrationDocuments    RegistrationDocument[]
+  invoices                 Invoice[]
+}
+
+model Stakeholder {
+  id                   Int          @id @default(autoincrement())
+  registrationId       String
+  registration         Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  isDirector           Boolean      @default(false)
+  isShareholder        Boolean      @default(false)
+  isNominee            Boolean      @default(false)
+  type                 String?      // 'individual' or 'corporate'
+  fullName             String
+  nationality          String?
+  residentialAddress   String?
+  email                String?
+  phone                String?
+  passportNumber       String?
+  companyName          String?
+  incorporationCountry String?
+  companyRegNo         String?
+  numberOfShares       Int?
+  sharePercentage      Decimal?     @db.Decimal(5, 2)
+}
+
+model RegistrationDocument {
+  id                 Int          @id @default(autoincrement())
+  registrationId     String
+  registration       Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  uploadedBy         Int?
+  uploader           User?        @relation("DocumentUploader", fields: [uploadedBy], references: [id])
+  documentType       String
+  fileUrl            String       @db.VarChar(500)
+  verificationStatus String       @default("pending")
+  rejectionReason    String?
+  verifiedBy         Int?
+  verifier           User?        @relation("DocumentVerifier", fields: [verifiedBy], references: [id])
+  createdAt          DateTime     @default(now())
+}
+
+model Invoice {
+  id                      String        @id @default(uuid())
+  registrationId          String?
+  registration            Registration? @relation(fields: [registrationId], references: [id])
+  billingCompanyName      String?
+  billingEmail            String?
+  billingPhone            String?
+  billingCountry          String?
+  billingAddress          String?
+  priorityMethod          Json?
+  preferredPriorityMethod String?
+  amount                  Decimal       @db.Decimal(10, 2)
+  currency                String        @default("USD") @db.VarChar(3)
+  status                  String        @default("unpaid")
+  createdAt               DateTime      @default(now())
+  paidAt                  DateTime?
+}
