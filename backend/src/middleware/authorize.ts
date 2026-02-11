@@ -70,7 +70,7 @@ export const PERMISSION_KEYS = {
  * Main middleware - loads user and attaches their permissions to request
  * This runs once and attaches all user permissions
  */
-export const attachUserPermissions = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+export const attachUserPermissions = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> => {
   try {
     const userEmail = req.headers['user-email'] as string;
     
@@ -126,7 +126,7 @@ export const attachUserPermissions = async (req: AuthenticatedRequest, res: Resp
     next();
   } catch (error) {
     console.error('User permission loading error:', error);
-    res.status(500).json({ 
+    return res.status(500).json({ 
       error: 'Internal Server Error', 
       message: 'Failed to load user permissions'
     });
@@ -138,7 +138,7 @@ export const attachUserPermissions = async (req: AuthenticatedRequest, res: Resp
  * This checks the already-loaded permissions from the request
  */
 export const requirePermission = (requiredKey: string) => {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): any => {
     try {
       // User and permissions should already be attached by attachUserPermissions middleware
       if (!req.user) {
@@ -154,16 +154,14 @@ export const requirePermission = (requiredKey: string) => {
       if (!hasPermission) {
         return res.status(403).json({ 
           error: 'Forbidden', 
-          message: `Missing required permission: ${requiredKey}`,
-          userPermissions: req.user.permissions,
-          requiredKey: requiredKey
+          message: 'Missing required permission'
         });
       }
 
       next();
     } catch (error) {
       console.error('Permission check error:', error);
-      res.status(500).json({ 
+      return res.status(500).json({ 
         error: 'Internal Server Error', 
         message: 'Permission check failed',
         requiredKey: requiredKey
@@ -177,7 +175,7 @@ export const requirePermission = (requiredKey: string) => {
  * Example: autoPermissionGuard('REGISTRATIONS') + GET request = requires REGISTRATIONS_READ
  */
 export const autoPermissionGuard = (resourceName: string) => {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): any => {
     try {
       // User and permissions should already be attached by attachUserPermissions middleware
       if (!req.user) {
@@ -216,12 +214,7 @@ export const autoPermissionGuard = (resourceName: string) => {
       if (!hasPermission) {
         return res.status(403).json({ 
           error: 'Forbidden', 
-          message: `Missing required permission: ${requiredPermission}`,
-          httpMethod: httpMethod,
-          detectedAction: action,
-          resourceName: resourceName,
-          userPermissions: req.user.permissions,
-          requiredPermission: requiredPermission
+          message: 'Missing required permission'
         });
       }
 
@@ -236,7 +229,7 @@ export const autoPermissionGuard = (resourceName: string) => {
       next();
     } catch (error) {
       console.error('Auto permission guard error:', error);
-      res.status(500).json({ 
+      return res.status(500).json({ 
         error: 'Internal Server Error', 
         message: 'Permission check failed',
         resourceName: resourceName

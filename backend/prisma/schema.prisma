@@ -23,6 +23,8 @@ model User {
 model Badge {
   id          Int               @id @default(autoincrement())
   name        String            @unique
+  displayName String
+  color       String            @default("#3B82F6")
   permissions BadgePermission[]
   users       UserBadge[]
 }

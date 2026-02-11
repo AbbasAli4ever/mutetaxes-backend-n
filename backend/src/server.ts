@@ -4,6 +4,8 @@ import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import cors from 'cors';
 import { AuthenticatedRequest, attachUserPermissions, autoPermissionGuard } from './middleware/authorize';
+import badgeRoutes from './routes/badge.routes';
+import userRoutes from './routes/user.routes';
 
 const app = express();
 const prisma = new PrismaClient();
@@ -15,7 +17,11 @@ app.use(cors());
 // 1. GLOBAL MIDDLEWARE
 // ==========================================
 app.use((req, res, next) => {
-  if (req.path === '/' || req.path === '/permissions' || req.path.startsWith('/api-docs')) {
+  // Skip authentication for public routes
+  if (req.path === '/' || 
+      req.path === '/permissions' || 
+      req.path.startsWith('/api-docs') ||
+      req.path.startsWith('/users/create')) {
     return next();
   }
   attachUserPermissions(req as AuthenticatedRequest, res, next);
@@ -44,7 +50,7 @@ const swaggerOptions = {
       },
     },
   },
-  apis: ['./src/server.ts'],
+  apis: ['./src/server.ts', './src/routes/*.ts'],
 };
 
 const specs = swaggerJsdoc(swaggerOptions);
@@ -592,71 +598,12 @@ app.delete('/support-tickets/:id', autoPermissionGuard('SUPPORT_TICKETS'), (req:
 
 
 // --- BADGE CREATION ---
-/**
- * @swagger
- * /badge-creation:
- *   get:
- *     summary: View all badges
- *     description: Retrieve all badges (requires BADGE_CREATION_READ)
- *     tags: [Badge Creation]
- *     parameters: [ { $ref: '#/components/parameters/UserEmailHeader' } ]
- *     responses: 
- *       200: 
- *         description: Success - Badge creation route working
- *   post:
- *     summary: Create new badge
- *     description: Create a new badge (requires BADGE_CREATION_CREATE)
- *     tags: [Badge Creation]
- *     parameters: [ { $ref: '#/components/parameters/UserEmailHeader' } ]
- *     responses: 
- *       201: 
- *         description: Created - Badge created successfully
- */
-app.get('/badge-creation', autoPermissionGuard('BADGE_CREATION'), (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, message: 'Yes, GET /badge-creation route is working!' });
-});
-app.post('/badge-creation', autoPermissionGuard('BADGE_CREATION'), (req: AuthenticatedRequest, res: Response) => {
-    res.status(201).json({ success: true, message: 'Yes, POST /badge-creation route is working!' });
-});
+// Badge routes are now handled by the badge router
+app.use('/badges', badgeRoutes);
 
-/**
- * @swagger
- * /badge-creation/{id}:
- *   put:
- *     summary: Update specific badge
- *     description: Update badge by ID (requires BADGE_CREATION_UPDATE)
- *     tags: [Badge Creation]
- *     parameters:
- *       - { $ref: '#/components/parameters/UserEmailHeader' }
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *         description: Badge ID
- *     responses: 
- *       200: 
- *         description: Updated successfully
- *   delete:
- *     summary: Delete specific badge
- *     description: Delete badge by ID (requires BADGE_CREATION_DELETE)
- *     tags: [Badge Creation]
- *     parameters:
- *       - { $ref: '#/components/parameters/UserEmailHeader' }
- *       - in: path
- *         name: id
- *         required: true
- *         schema: { type: string }
- *         description: Badge ID
- *     responses: 
- *       200: 
- *         description: Deleted successfully
- */
-app.put('/badge-creation/:id', autoPermissionGuard('BADGE_CREATION'), (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, message: `Yes, PUT /badge-creation/${req.params.id} route is working!` });
-});
-app.delete('/badge-creation/:id', autoPermissionGuard('BADGE_CREATION'), (req: AuthenticatedRequest, res: Response) => {
-    res.json({ success: true, message: `Yes, DELETE /badge-creation/${req.params.id} route is working!` });
-});
+// --- USER MANAGEMENT ---
+// User routes (includes public user creation)
+app.use('/users', userRoutes);
 
 // ==========================================
 // 5. START SERVER

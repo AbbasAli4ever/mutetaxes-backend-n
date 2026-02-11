@@ -39,7 +39,11 @@ async function main() {
   const adminBadge = await prisma.badge.upsert({
     where: { name: 'Admin' },
     update: {},
-    create: { name: 'Admin' },
+    create: { 
+      name: 'Admin',
+      displayName: 'Administrator',
+      color: '#EF4444'
+    },
   });
 
   // 3. Assign ALL permissions to Admin Badge
