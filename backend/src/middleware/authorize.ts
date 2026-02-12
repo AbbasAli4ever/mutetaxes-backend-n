@@ -1,7 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
+import jwt from 'jsonwebtoken';
 
 const prisma = new PrismaClient();
+
+const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || '';
+
+if (!JWT_ACCESS_SECRET) {
+  throw new Error('JWT_ACCESS_SECRET is not configured in environment variables');
+}
 
 // Extended Request interface for user context
 export interface AuthenticatedRequest extends Request {
@@ -72,18 +79,43 @@ export const PERMISSION_KEYS = {
  */
 export const attachUserPermissions = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<any> => {
   try {
-    const userEmail = req.headers['user-email'] as string;
+    // Extract Bearer token from Authorization header
+    const authHeader = req.headers['authorization'];
     
-    if (!userEmail) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ 
         error: 'Unauthorized', 
-        message: 'User email header is required for API access'
+        message: 'Authorization header with Bearer token is required'
+      });
+    }
+
+    // Extract token (remove "Bearer " prefix)
+    const token = authHeader.substring(7);
+
+    // Verify JWT token
+    let decoded: any;
+    try {
+      decoded = jwt.verify(token, JWT_ACCESS_SECRET);
+    } catch (error) {
+      return res.status(401).json({ 
+        error: 'Unauthorized', 
+        message: 'Invalid or expired access token'
+      });
+    }
+
+    // Extract userId from token
+    const userId = decoded.userId;
+
+    if (!userId) {
+      return res.status(401).json({ 
+        error: 'Unauthorized', 
+        message: 'Invalid token payload'
       });
     }
 
     // Find user with their badges and permissions
     const user = await prisma.user.findUnique({
-      where: { email: userEmail },
+      where: { id: userId },
       include: {
         badges: {
           include: {
@@ -169,92 +201,3 @@ export const requirePermission = (requiredKey: string) => {
     }
   };
 };
-
-/**
- * Automated middleware factory that detects HTTP method and maps to required permission
- * Example: autoPermissionGuard('REGISTRATIONS') + GET request = requires REGISTRATIONS_READ
- */
-export const autoPermissionGuard = (resourceName: string) => {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction): any => {
-    try {
-      // User and permissions should already be attached by attachUserPermissions middleware
-      if (!req.user) {
-        return res.status(401).json({ 
-          error: 'Unauthorized', 
-          message: 'User not authenticated'
-        });
-      }
-
-      // Map HTTP methods to actions
-      const methodToAction: { [key: string]: string } = {
-        'GET': 'READ',
-        'POST': 'CREATE', 
-        'PUT': 'UPDATE',
-        'PATCH': 'UPDATE',
-        'DELETE': 'DELETE'
-      };
-
-      const httpMethod = req.method.toUpperCase();
-      const action = methodToAction[httpMethod];
-
-      if (!action) {
-        return res.status(405).json({
-          error: 'Method Not Allowed',
-          message: `HTTP method ${httpMethod} is not supported`,
-          supportedMethods: Object.keys(methodToAction)
-        });
-      }
-
-      // Construct the required permission key: RESOURCE_ACTION
-      const requiredPermission = `${resourceName}_${action}`;
-
-      // Check if user has the required permission
-      const hasPermission = req.user.permissions.includes(requiredPermission);
-
-      if (!hasPermission) {
-        return res.status(403).json({ 
-          error: 'Forbidden', 
-          message: 'Missing required permission'
-        });
-      }
-
-      // Add detected permission info to request for debugging/logging
-      (req as any).detectedPermission = {
-        resourceName,
-        action,
-        requiredPermission,
-        httpMethod
-      };
-
-      next();
-    } catch (error) {
-      console.error('Auto permission guard error:', error);
-      return res.status(500).json({ 
-        error: 'Internal Server Error', 
-        message: 'Permission check failed',
-        resourceName: resourceName
-      });
-    }
-  };
-};
-
-// Legacy functions for backwards compatibility
-export const hasPermissionKey = async (userEmail: string, requiredKey: string) => {
-  // This is now just used for standalone permission checks
-  const req = { headers: { 'user-email': userEmail } } as any;
-  const mockRes = {} as any;
-  let result: any = null;
-  
-  await attachUserPermissions(req, mockRes, () => {
-    result = {
-      hasPermission: req.user?.permissions.includes(requiredKey) || false,
-      user: req.user ? { id: req.user.id, email: req.user.email, name: req.user.name } : undefined,
-      error: req.user?.permissions.includes(requiredKey) ? undefined : `Missing required permission key: ${requiredKey}`
-    };
-  });
-  
-  return result;
-};
-
-export const requirePermissionKey = requirePermission;
-export const authorize = requirePermission;

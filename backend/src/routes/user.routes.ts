@@ -29,7 +29,7 @@ const router = Router();
  *                 example: "john.doe@example.com"
  *               password:
  *                 type: string
- *                 description: User's password (stored as plain text for demo - hash in production!)
+ *                 description: User's password (will be hashed with bcrypt before storage)
  *                 example: "securePassword123"
  *               name:
  *                 type: string

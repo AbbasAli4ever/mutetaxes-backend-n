@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -62,13 +63,14 @@ async function main() {
   });
 
   // 4. Create Admin User
+  const hashedPassword = await bcrypt.hash('secure_password_123', 10);
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@mutetaxes.com' },
     update: {},
     create: {
       email: 'admin@mutetaxes.com',
       name: 'Super Admin',
-      password: 'secure_password_123', // TODO: Hash this in production!
+      password: hashedPassword,
     },
   });
 

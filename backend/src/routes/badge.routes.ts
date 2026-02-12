@@ -11,8 +11,8 @@ const router = Router();
  *     summary: Get all badges
  *     description: Retrieves all badges with their permissions. Requires BADGE_CREATION_READ permission.
  *     tags: [Badges]
- *     parameters:
- *       - $ref: '#/components/parameters/UserEmailHeader'
+ *     security:
+ *       - BearerAuth: []
  *     responses:
  *       200:
  *         description: List of all badges
@@ -48,8 +48,8 @@ const router = Router();
  *     summary: Create a new badge
  *     description: Creates a new badge with unique name, display name, color, and permissions. Requires BADGE_CREATION_CREATE permission.
  *     tags: [Badges]
- *     parameters:
- *       - $ref: '#/components/parameters/UserEmailHeader'
+ *     security:
+ *       - BearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -97,8 +97,9 @@ router.post('/', requirePermission(PERMISSION_KEYS.CREATE_BADGE_CREATION), creat
  *     summary: Get a specific badge by ID
  *     description: Retrieves a single badge with its permissions. Requires BADGE_CREATION_READ permission.
  *     tags: [Badges]
+ *     security:
+ *       - BearerAuth: []
  *     parameters:
- *       - $ref: '#/components/parameters/UserEmailHeader'
  *       - in: path
  *         name: id
  *         required: true
@@ -140,8 +141,9 @@ router.post('/', requirePermission(PERMISSION_KEYS.CREATE_BADGE_CREATION), creat
  *     summary: Update an existing badge
  *     description: Updates badge properties including displayName, color, or permissions. Requires BADGE_CREATION_UPDATE permission.
  *     tags: [Badges]
+ *     security:
+ *       - BearerAuth: []
  *     parameters:
- *       - $ref: '#/components/parameters/UserEmailHeader'
  *       - in: path
  *         name: id
  *         required: true
@@ -184,8 +186,9 @@ router.post('/', requirePermission(PERMISSION_KEYS.CREATE_BADGE_CREATION), creat
  *     summary: Delete a badge
  *     description: Deletes a badge by ID. Cannot delete if badge is assigned to users. Requires BADGE_CREATION_DELETE permission.
  *     tags: [Badges]
+ *     security:
+ *       - BearerAuth: []
  *     parameters:
- *       - $ref: '#/components/parameters/UserEmailHeader'
  *       - in: path
  *         name: id
  *         required: true

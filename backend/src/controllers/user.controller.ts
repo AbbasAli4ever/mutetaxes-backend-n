@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
@@ -81,10 +82,12 @@ export const createUser = async (req: Request, res: Response) => {
     }
 
     // Create user with badge assignment
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
     const user = await prisma.user.create({
       data: {
         email: email.trim().toLowerCase(),
-        password: password, // Note: In production, hash this password!
+        password: hashedPassword,
         name: name.trim(),
         badges: {
           create: {
