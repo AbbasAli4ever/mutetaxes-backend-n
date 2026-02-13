@@ -25,14 +25,17 @@ model Badge {
   name        String            @unique
   displayName String
   color       String            @default("#3B82F6")
+  createdAt   DateTime          @default(now())
   permissions BadgePermission[]
   users       UserBadge[]
 }
 
 model Permission {
-  id     Int               @id @default(autoincrement())
-  code   String            @unique
-  badges BadgePermission[]
+  id          Int               @id @default(autoincrement())
+  code        String            @unique
+  displayName String
+  description String
+  badges      BadgePermission[]
 }
 
 model BadgePermission {

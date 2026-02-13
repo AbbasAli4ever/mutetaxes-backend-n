@@ -103,6 +103,7 @@ export const createBadge = async (req: AuthenticatedRequest, res: Response) => {
         name: badge.name,
         displayName: badge.displayName,
         color: badge.color,
+        createdAt: badge.createdAt,
         permissions: badge.permissions.map(bp => ({
           id: bp.permission.id,
           code: bp.permission.code
@@ -258,6 +259,7 @@ export const updateBadge = async (req: AuthenticatedRequest, res: Response) => {
         name: updatedBadge.name,
         displayName: updatedBadge.displayName,
         color: updatedBadge.color,
+        createdAt: updatedBadge.createdAt,
         permissions: updatedBadge.permissions.map(bp => ({
           id: bp.permission.id,
           code: bp.permission.code
@@ -316,6 +318,7 @@ export const getBadges = async (req: AuthenticatedRequest, res: Response) => {
           name: badge.name,
           displayName: badge.displayName,
           color: badge.color,
+          createdAt: badge.createdAt,
           permissions: badge.permissions.map(bp => ({
             id: bp.permission.id,
             code: bp.permission.code
@@ -346,6 +349,7 @@ export const getBadges = async (req: AuthenticatedRequest, res: Response) => {
         name: badge.name,
         displayName: badge.displayName,
         color: badge.color,
+        createdAt: badge.createdAt,
         permissions: badge.permissions.map(bp => ({
           id: bp.permission.id,
           code: bp.permission.code
