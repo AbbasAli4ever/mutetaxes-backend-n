@@ -100,10 +100,33 @@ app.get('/', (req: Request, res: Response) => {
  *               properties:
  *                 success:
  *                   type: boolean
+ *                 message:
+ *                   type: string
  *                 permissions:
  *                   type: array
  *                   items:
  *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: number
+ *                       code:
+ *                         type: string
+ *                       displayName:
+ *                         type: string
+ *                       description:
+ *                         type: string
+ *             example:
+ *               success: true
+ *               message: "Yes, permissions route is working!"
+ *               permissions:
+ *                 - id: 1
+ *                   code: "REGISTRATIONS_CREATE"
+ *                   displayName: "Create Registration"
+ *                   description: "Allows the creation of new registration applications."
+ *                 - id: 2
+ *                   code: "REGISTRATIONS_READ"
+ *                   displayName: "View Registrations"
+ *                   description: "Allows viewing details of existing registrations."
  */
 app.get('/permissions', async (req: Request, res: Response) => {
   const perms = await prisma.permission.findMany();
