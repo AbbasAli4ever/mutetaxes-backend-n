@@ -429,3 +429,73 @@ export const deleteBadge = async (req: AuthenticatedRequest, res: Response) => {
     });
   }
 };
+
+/**
+ * Get badge permissions status
+ * GET /badges/:id/permissions
+ * Returns all available permissions with boolean flags indicating if the badge (from ID parameter) has them
+ */
+export const getUserBadgePermissions = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const badgeId = parseInt(req.params.id);
+
+    // Validate badge ID
+    if (isNaN(badgeId)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid badge ID'
+      });
+    }
+
+    // Check if badge exists and get its permissions
+    const badge = await prisma.badge.findUnique({
+      where: { id: badgeId },
+      include: {
+        permissions: {
+          include: {
+            permission: true
+          }
+        }
+      }
+    });
+
+    if (!badge) {
+      return res.status(404).json({
+        success: false,
+        error: 'Badge not found'
+      });
+    }
+
+    // Get all available permissions from database
+    const allPermissions = await prisma.permission.findMany({
+      orderBy: {
+        code: 'asc'
+      }
+    });
+
+    // Get the badge's permissions (not the user's)
+    const badgePermissionCodes = badge.permissions.map(bp => bp.permission.code);
+
+    // Create response object with all permissions and boolean flags
+    const permissionsStatus: Record<string, boolean> = {};
+    
+    allPermissions.forEach(permission => {
+      permissionsStatus[permission.code] = badgePermissionCodes.includes(permission.code);
+    });
+
+    return res.status(200).json({
+      success: true,
+      badgeId: badgeId,
+      badgeName: badge.name,
+      badgeDisplayName: badge.displayName,
+      permissions: permissionsStatus
+    });
+  } catch (error) {
+    console.error('Error fetching badge permissions:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Internal server error',
+      message: 'Failed to fetch badge permissions'
+    });
+  }
+};

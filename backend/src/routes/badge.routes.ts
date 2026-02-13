@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createBadge, updateBadge, getBadges, deleteBadge } from '../controllers/badge.controller';
+import { createBadge, updateBadge, getBadges, deleteBadge, getUserBadgePermissions } from '../controllers/badge.controller';
 import { requirePermission, PERMISSION_KEYS } from '../middleware/authorize';
 
 const router = Router();
@@ -212,5 +212,63 @@ router.get('/', requirePermission(PERMISSION_KEYS.READ_BADGE_CREATION), getBadge
 router.get('/:id', requirePermission(PERMISSION_KEYS.READ_BADGE_CREATION), getBadges);
 router.patch('/:id', requirePermission(PERMISSION_KEYS.UPDATE_BADGE_CREATION), updateBadge);
 router.delete('/:id', requirePermission(PERMISSION_KEYS.DELETE_BADGE_CREATION), deleteBadge);
+
+/**
+ * @swagger
+ * /badges/{id}/permissions:
+ *   get:
+ *     summary: Get badge permissions status
+ *     description: Returns all available permissions in the system with boolean flags indicating which ones the specified badge has. Requires UPDATE_BADGE_CREATION permission. The JWT token is validated to ensure the requesting user has proper authorization, but the response shows the permissions of the badge specified by the ID parameter.
+ *     tags: [Badges]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Badge ID to retrieve permissions for
+ *     responses:
+ *       200:
+ *         description: Badge permissions status retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 badgeId:
+ *                   type: number
+ *                   example: 1
+ *                 badgeName:
+ *                   type: string
+ *                   example: "admin"
+ *                 badgeDisplayName:
+ *                   type: string
+ *                   example: "Admin"
+ *                 permissions:
+ *                   type: object
+ *                   description: Object with permission codes as keys and boolean values indicating if the badge has them
+ *                   example:
+ *                     REGISTRATIONS_READ: true
+ *                     REGISTRATIONS_CREATE: true
+ *                     BADGE_CREATION_READ: true
+ *                     BADGE_CREATION_UPDATE: true
+ *                     USER_MANAGEMENT_READ: false
+ *       400:
+ *         description: Invalid badge ID
+ *       401:
+ *         description: Unauthorized - missing or invalid JWT token
+ *       403:
+ *         description: Forbidden - insufficient permissions (UPDATE_BADGE_CREATION required)
+ *       404:
+ *         description: Badge not found
+ *       500:
+ *         description: Internal server error
+ */
+router.get('/:id/permissions', requirePermission(PERMISSION_KEYS.UPDATE_BADGE_CREATION), getUserBadgePermissions);
 
 export default router;
