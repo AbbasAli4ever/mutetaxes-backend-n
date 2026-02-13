@@ -39,6 +39,7 @@ JWT_REFRESH_SECRET="your-refresh-token-secret-here"
 **Note:** The database URL uses port `6543` (not the default 5432) as configured in `docker-compose.yml`.
 
 **Security:** The JWT secrets should be strong random strings. Generate them using:
+
 ```bash
 node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
 ```
@@ -52,6 +53,7 @@ docker-compose up -d
 ```
 
 This will:
+
 - Start a PostgreSQL 15 database container
 - Expose it on port `6543` (host) → `5432` (container)
 - Create a volume for persistent data storage
@@ -74,10 +76,11 @@ npm run prisma:generate
 npm run prisma:push
 
 # Seed the database with initial data (creates admin user and permissions)
-npm run prisma:seed
+
 ```
 
 The seed script creates:
+
 - An admin user (email: `admin@mutetaxes.com`, password: `secure_password_123`)
 - System Administrator badge with all permissions
 - 32 permission entries for various system resources
@@ -101,11 +104,13 @@ Open your browser and navigate to:
 **Swagger UI:** http://localhost:3000/api-docs
 
 Here you can:
+
 - View all available API endpoints
 - Test endpoints interactively
 - See request/response schemas
 
-**Authentication:** 
+**Authentication:**
+
 1. Use the `/auth/login` endpoint to get your JWT tokens
 2. Click the "Authorize" button in Swagger UI
 3. Enter `Bearer <your_access_token>` in the authorization field
@@ -113,23 +118,25 @@ Here you can:
 
 ## Available Scripts
 
-| Script | Description |
-|--------|-------------|
-| `npm run dev` | Start development server with hot reload (uses nodemon) |
-| `npm run build` | Compile TypeScript to JavaScript (outputs to `dist/`) |
-| `npm start` | Start production server (requires `npm run build` first) |
-| `npm run prisma:generate` | Generate Prisma Client from schema |
-| `npm run prisma:push` | Push schema changes to database without migrations |
-| `npm run prisma:seed` | Seed database with initial data (admin user & permissions) |
-| `npm run studio` | Open Prisma Studio at http://localhost:5555 |
+| Script                    | Description                                                |
+| ------------------------- | ---------------------------------------------------------- |
+| `npm run dev`             | Start development server with hot reload (uses nodemon)    |
+| `npm run build`           | Compile TypeScript to JavaScript (outputs to `dist/`)      |
+| `npm start`               | Start production server (requires `npm run build` first)   |
+| `npm run prisma:generate` | Generate Prisma Client from schema                         |
+| `npm run prisma:push`     | Push schema changes to database without migrations         |
+| `npm run prisma:seed`     | Seed database with initial data (admin user & permissions) |
+| `npm run studio`          | Open Prisma Studio at http://localhost:5555                |
 
 ## API Endpoints
 
 ### Authentication Endpoints (Public)
+
 - `POST /auth/login` - Login and receive JWT tokens
 - `POST /auth/refresh` - Refresh access token using refresh token
 
 ### Public Endpoints
+
 - `GET /` - Health check endpoint
 - `GET /permissions` - Get all permissions (no auth required)
 - `GET /api-docs` - Swagger documentation UI
@@ -138,6 +145,7 @@ Here you can:
 ### Protected Endpoints (require JWT Bearer token)
 
 #### Badge Management
+
 - `GET /badges` - Get all badges (requires `BADGE_CREATION_READ` permission)
 - `GET /badges/:id` - Get a specific badge by ID (requires `BADGE_CREATION_READ` permission)
 - `POST /badges` - Create a new badge (requires `BADGE_CREATION_CREATE` permission)
@@ -145,6 +153,7 @@ Here you can:
 - `DELETE /badges/:id` - Delete a badge (requires `BADGE_CREATION_DELETE` permission)
 
 **Authentication Flow:**
+
 1. Login with email/password to get JWT tokens
 2. Add `Authorization: Bearer <accessToken>` header to protected requests
 3. When access token expires (15 minutes), use refresh token to get a new one
@@ -173,7 +182,8 @@ JWT_ACCESS_SECRET="your-secure-access-secret"
 JWT_REFRESH_SECRET="your-secure-refresh-secret"
 ```
 
-**Important:** 
+**Important:**
+
 - The database URL uses port `6543` (not 5432) because that's what we expose in `docker-compose.yml`
 - Never commit your `.env` file to git (it's in `.gitignore`)
 - Use strong random strings for JWT secrets in production
@@ -208,7 +218,7 @@ backend/
 
 1. **Code Changes:** Make changes to TypeScript files in `src/`
 2. **Auto-Reload:** Development server automatically restarts (via nodemon)
-3. **Database Changes:** 
+3. **Database Changes:**
    - Update `prisma/schema.prisma`
    - Run `npm run prisma:push` to apply changes
    - Run `npm run prisma:generate` to update Prisma Client
@@ -237,16 +247,19 @@ Stop-Process -Id <PID> -Force
 **Solution:**
 
 1. Verify Docker containers are running:
+
    ```bash
    docker-compose ps
    ```
 
 2. Check container logs:
+
    ```bash
    docker-compose logs db
    ```
 
 3. Restart containers:
+
    ```bash
    docker-compose down
    docker-compose up -d
@@ -262,6 +275,7 @@ Stop-Process -Id <PID> -Force
 **Problem:** Build fails with TypeScript errors
 
 **Solution:**
+
 1. Check the error messages in the terminal
 2. Ensure all imports are correct
 3. Run `npm install` to ensure dependencies are installed
@@ -276,6 +290,7 @@ Stop-Process -Id <PID> -Force
 **Problem:** Prisma Client errors or type mismatches
 
 **Solution:**
+
 ```bash
 npm run prisma:generate
 ```
@@ -285,6 +300,7 @@ npm run prisma:generate
 **Problem:** `docker-compose up -d` fails
 
 **Solution:**
+
 1. Ensure `npm run build` works locally first
 2. Check Dockerfile for syntax errors
 3. Clear Docker cache:
@@ -478,6 +494,7 @@ After running `npm run prisma:seed`, an admin user is created:
 **Important:** Change the admin password in production!
 
 ### Login Flow:
+
 ```bash
 # 1. Login to get tokens
 curl -X POST http://localhost:3000/auth/login \
