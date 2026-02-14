@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { AuthenticatedRequest } from '../middleware/authorize';
 
 const prisma = new PrismaClient();
 
@@ -68,7 +69,7 @@ export const login = async (req: Request, res: Response): Promise<any> => {
     const accessToken = jwt.sign(
       { userId: user.id },
       JWT_ACCESS_SECRET,
-      { expiresIn: '15m' }
+      { expiresIn: '1d' }
     );
 
     // Generate Refresh Token (7 days)
@@ -160,6 +161,73 @@ export const refreshToken = async (req: Request, res: Response): Promise<any> =>
     return res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to refresh token'
+    });
+  }
+};
+
+/**
+ * Get current user's permissions
+ * Requires JWT authentication via attachUserPermissions middleware
+ */
+export const getMyPermissions = async (req: AuthenticatedRequest, res: Response): Promise<any> => {
+  try {
+    // User is already attached by attachUserPermissions middleware
+    if (!req.user) {
+      return res.status(401).json({
+        error: 'Unauthorized',
+        message: 'User authentication required'
+      });
+    }
+
+    // Fetch full user details with badges and permissions
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      include: {
+        badges: {
+          include: {
+            badge: {
+              include: {
+                permissions: {
+                  include: {
+                    permission: true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        error: 'Not Found',
+        message: 'User not found'
+      });
+    }
+
+    // Extract permissions with only id, code, and displayName
+    const permissions = user.badges.flatMap(userBadge =>
+      userBadge.badge.permissions.map(badgePermission => ({
+        id: badgePermission.permission.id,
+        code: badgePermission.permission.code,
+        displayName: badgePermission.permission.displayName
+      }))
+    );
+
+    // Get unique permissions (in case user has multiple badges with same permissions)
+    const uniquePermissions = Array.from(
+      new Map(permissions.map(p => [p.code, p])).values()
+    );
+
+    return res.status(200).json({
+      permissions: uniquePermissions
+    });
+  } catch (error) {
+    console.error('Get my permissions error:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'Failed to fetch user permissions'
     });
   }
 };

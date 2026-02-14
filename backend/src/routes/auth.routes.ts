@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, refreshToken } from '../controllers/auth.controller';
+import { login, refreshToken, getMyPermissions } from '../controllers/auth.controller';
 
 const router = Router();
 
@@ -197,5 +197,90 @@ router.post('/login', login);
  *                   example: Failed to refresh token
  */
 router.post('/refresh', refreshToken);
+
+/**
+ * @swagger
+ * /auth/me/permissions:
+ *   get:
+ *     summary: Get my permissions
+ *     description: Retrieve the current authenticated user's permissions and badges. Requires JWT Bearer token in Authorization header.
+ *     tags: [Authentication]
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved user permissions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 permissions:
+ *                   type: array
+ *                   description: List of user permissions
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 1
+ *                       code:
+ *                         type: string
+ *                         example: REGISTRATIONS_READ
+ *                       displayName:
+ *                         type: string
+ *                         example: View Registrations
+ *               example:
+ *                 permissions:
+ *                   - id: 1
+ *                     code: "REGISTRATIONS_READ"
+ *                     displayName: "View Registrations"
+ *                   - id: 2
+ *                     code: "REGISTRATIONS_CREATE"
+ *                     displayName: "Create Registrations"
+ *                   - id: 9
+ *                     code: "USER_MANAGEMENT_READ"
+ *                     displayName: "View Users"
+ *       401:
+ *         description: Unauthorized - Missing or invalid JWT token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Unauthorized
+ *                 message:
+ *                   type: string
+ *                   example: Authorization header with Bearer token is required
+ *       404:
+ *         description: Not Found - User no longer exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Not Found
+ *                 message:
+ *                   type: string
+ *                   example: User not found
+ *       500:
+ *         description: Internal Server Error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Internal Server Error
+ *                 message:
+ *                   type: string
+ *                   example: Failed to fetch user permissions
+ */
+router.get('/me/permissions', getMyPermissions);
 
 export default router;

@@ -22,7 +22,8 @@ app.use((req, res, next) => {
   if (req.path === '/' || 
       req.path === '/permissions' || 
       req.path.startsWith('/api-docs') ||
-      req.path.startsWith('/auth') ||
+      req.path === '/auth/login' ||
+      req.path === '/auth/refresh' ||
       req.path.startsWith('/users/create')) {
     return next();
   }
