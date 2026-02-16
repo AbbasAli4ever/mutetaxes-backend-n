@@ -65,6 +65,12 @@ export const login = async (req: Request, res: Response): Promise<any> => {
       });
     }
 
+    // Update lastActive timestamp
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastActive: new Date() }
+    });
+
     // Generate Access Token (15 minutes)
     const accessToken = jwt.sign(
       { userId: user.id },
