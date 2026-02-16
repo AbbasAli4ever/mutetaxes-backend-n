@@ -107,11 +107,13 @@ async function main() {
     where: { email: 'admin@mutetaxes.com' },
     update: {
       password: hashedPassword,
+      active: true,
     },
     create: {
       email: 'admin@mutetaxes.com',
       name: 'Super Admin',
       password: hashedPassword,
+      active: true,
     },
   });
 
