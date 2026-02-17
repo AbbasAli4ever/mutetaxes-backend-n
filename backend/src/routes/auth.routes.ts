@@ -1,5 +1,9 @@
-import { Router } from 'express';
-import { login, refreshToken, getMyPermissions } from '../controllers/auth.controller';
+import { Router } from "express";
+import {
+  login,
+  refreshToken,
+  getMyPermissions,
+} from "../controllers/auth.controller";
 
 const router = Router();
 
@@ -66,6 +70,11 @@ const router = Router();
  *                       items:
  *                         type: string
  *                       example: ["REGISTRATIONS_READ", "REGISTRATIONS_CREATE", "BADGE_CREATION_READ"]
+ *                     role:
+ *                       type: string
+ *                       nullable: true
+ *                       example: admin
+ *                       description: User's badge name (role)
  *       400:
  *         description: Bad Request - Missing email or password
  *         content:
@@ -106,7 +115,7 @@ const router = Router();
  *                   type: string
  *                   example: Failed to authenticate user
  */
-router.post('/login', login);
+router.post("/login", login);
 
 /**
  * @swagger
@@ -196,7 +205,7 @@ router.post('/login', login);
  *                   type: string
  *                   example: Failed to refresh token
  */
-router.post('/refresh', refreshToken);
+router.post("/refresh", refreshToken);
 
 /**
  * @swagger
@@ -281,6 +290,6 @@ router.post('/refresh', refreshToken);
  *                   type: string
  *                   example: Failed to fetch user permissions
  */
-router.get('/me/permissions', getMyPermissions);
+router.get("/me/permissions", getMyPermissions);
 
 export default router;

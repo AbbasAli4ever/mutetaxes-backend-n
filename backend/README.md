@@ -76,7 +76,7 @@ npm run prisma:generate
 npm run prisma:push
 
 # Seed the database with initial data (creates admin user and permissions)
-
+npm run prisma:seed
 ```
 
 The seed script creates:
