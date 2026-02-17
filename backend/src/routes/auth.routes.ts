@@ -3,7 +3,9 @@ import {
   login,
   refreshToken,
   getMyPermissions,
+  changeMyPassword,
 } from "../controllers/auth.controller";
+import { attachUserPermissions } from "../middleware/authorize";
 
 const router = Router();
 
@@ -291,5 +293,131 @@ router.post("/refresh", refreshToken);
  *                   example: Failed to fetch user permissions
  */
 router.get("/me/permissions", getMyPermissions);
+
+/**
+ * @swagger
+ * /auth/change-password:
+ *   patch:
+ *     summary: Change user password
+ *     description: Change the authenticated user's password. Requires valid current password and new password. JWT Bearer token authentication is required.
+ *     tags: [Authentication]
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - currentPassword
+ *               - newPassword
+ *             properties:
+ *               currentPassword:
+ *                 type: string
+ *                 format: password
+ *                 description: User's current password for verification
+ *                 example: current_secure_password_123
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *                 minLength: 8
+ *                 description: New password (minimum 8 characters)
+ *                 example: new_secure_password_456
+ *     responses:
+ *       200:
+ *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Password changed successfully
+ *       400:
+ *         description: Bad Request - Missing or invalid passwords
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Bad Request
+ *                 message:
+ *                   type: string
+ *                   example: Current password and new password are required
+ *             examples:
+ *               missingPasswords:
+ *                 summary: Missing passwords
+ *                 value:
+ *                   error: Bad Request
+ *                   message: Current password and new password are required
+ *               passwordTooShort:
+ *                 summary: Password too short
+ *                 value:
+ *                   error: Bad Request
+ *                   message: New password must be at least 8 characters long
+ *               samePassword:
+ *                 summary: Same password
+ *                 value:
+ *                   error: Bad Request
+ *                   message: New password must be different from current password
+ *       401:
+ *         description: Unauthorized - Invalid token or wrong current password
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Unauthorized
+ *                 message:
+ *                   type: string
+ *                   example: Current password is incorrect
+ *             examples:
+ *               authRequired:
+ *                 summary: Authentication required
+ *                 value:
+ *                   error: Unauthorized
+ *                   message: User authentication required
+ *               wrongPassword:
+ *                 summary: Wrong current password
+ *                 value:
+ *                   error: Unauthorized
+ *                   message: Current password is incorrect
+ *       404:
+ *         description: Not Found - User no longer exists
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Not Found
+ *                 message:
+ *                   type: string
+ *                   example: User not found
+ *       500:
+ *         description: Internal Server Error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 error:
+ *                   type: string
+ *                   example: Internal Server Error
+ *                 message:
+ *                   type: string
+ *                   example: Failed to change password
+ */
+router.patch("/change-password", attachUserPermissions, changeMyPassword);
 
 export default router;

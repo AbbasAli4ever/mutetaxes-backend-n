@@ -241,3 +241,96 @@ export const getMyPermissions = async (
     });
   }
 };
+
+/**
+ * Change the authenticated user's password
+ * Requires JWT authentication via attachUserPermissions middleware
+ * Validates current password before updating to new password
+ */
+export const changeMyPassword = async (
+  req: AuthenticatedRequest,
+  res: Response,
+): Promise<any> => {
+  try {
+    // User is already attached by attachUserPermissions middleware
+    if (!req.user) {
+      return res.status(401).json({
+        error: "Unauthorized",
+        message: "User authentication required",
+      });
+    }
+
+    const { currentPassword, newPassword } = req.body;
+
+    // Validate input - ensure both passwords are provided
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        error: "Bad Request",
+        message: "Current password and new password are required",
+      });
+    }
+
+    // Validate new password length (minimum 8 characters recommended)
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        error: "Bad Request",
+        message: "New password must be at least 8 characters long",
+      });
+    }
+
+    // Fetch user with password from database
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { id: true, password: true },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        error: "Not Found",
+        message: "User not found",
+      });
+    }
+
+    // Verify current password matches the stored hashed password
+    const isCurrentPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password,
+    );
+
+    if (!isCurrentPasswordValid) {
+      return res.status(401).json({
+        error: "Unauthorized",
+        message: "Current password is incorrect",
+      });
+    }
+
+    // Prevent setting the same password as the current one
+    const isSamePassword = await bcrypt.compare(newPassword, user.password);
+    if (isSamePassword) {
+      return res.status(400).json({
+        error: "Bad Request",
+        message: "New password must be different from current password",
+      });
+    }
+
+    // Hash the new password with bcrypt (salt rounds: 10)
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+
+    // Update user's password in the database
+    await prisma.user.update({
+      where: { id: req.user.id },
+      data: { password: hashedNewPassword },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  } catch (error) {
+    console.error("Change password error:", error);
+    return res.status(500).json({
+      error: "Internal Server Error",
+      message: "Failed to change password",
+    });
+  }
+};

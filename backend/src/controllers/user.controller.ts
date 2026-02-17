@@ -1,7 +1,7 @@
-import { Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-import { AuthenticatedRequest } from '../middleware/authorize';
-import bcrypt from 'bcryptjs';
+import { Response } from "express";
+import { PrismaClient } from "@prisma/client";
+import { AuthenticatedRequest } from "../middleware/authorize";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
@@ -15,17 +15,17 @@ export const createUser = async (req: AuthenticatedRequest, res: Response) => {
     const { name, email, badgeId, active, password } = req.body;
 
     // Validate required fields
-    if (!name || typeof name !== 'string' || name.trim() === '') {
+    if (!name || typeof name !== "string" || name.trim() === "") {
       return res.status(400).json({
         success: false,
-        error: 'Name is required and must be a non-empty string'
+        error: "Name is required and must be a non-empty string",
       });
     }
 
-    if (!email || typeof email !== 'string' || email.trim() === '') {
+    if (!email || typeof email !== "string" || email.trim() === "") {
       return res.status(400).json({
         success: false,
-        error: 'Email is required and must be a non-empty string'
+        error: "Email is required and must be a non-empty string",
       });
     }
 
@@ -34,54 +34,54 @@ export const createUser = async (req: AuthenticatedRequest, res: Response) => {
     if (!emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
-        error: 'Email must be a valid email address'
+        error: "Email must be a valid email address",
       });
     }
 
-    if (!password || typeof password !== 'string' || password.trim() === '') {
+    if (!password || typeof password !== "string" || password.trim() === "") {
       return res.status(400).json({
         success: false,
-        error: 'Password is required and must be a non-empty string'
+        error: "Password is required and must be a non-empty string",
       });
     }
 
-    if (badgeId === undefined || typeof badgeId !== 'number') {
+    if (badgeId === undefined || typeof badgeId !== "number") {
       return res.status(400).json({
         success: false,
-        error: 'Badge ID (role) is required and must be a number'
+        error: "Badge ID (role) is required and must be a number",
       });
     }
 
     // Validate active status
     const userActive = active === undefined ? true : active;
-    if (typeof userActive !== 'boolean') {
+    if (typeof userActive !== "boolean") {
       return res.status(400).json({
         success: false,
-        error: 'Active must be a boolean value'
+        error: "Active must be a boolean value",
       });
     }
 
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
-      where: { email: email.trim().toLowerCase() }
+      where: { email: email.trim().toLowerCase() },
     });
 
     if (existingUser) {
       return res.status(400).json({
         success: false,
-        error: 'Email is already in use'
+        error: "Email is already in use",
       });
     }
 
     // Verify badge exists
     const badge = await prisma.badge.findUnique({
-      where: { id: badgeId }
+      where: { id: badgeId },
     });
 
     if (!badge) {
       return res.status(400).json({
         success: false,
-        error: 'Invalid badge ID - badge does not exist'
+        error: "Invalid badge ID - badge does not exist",
       });
     }
 
@@ -95,23 +95,23 @@ export const createUser = async (req: AuthenticatedRequest, res: Response) => {
         email: email.trim().toLowerCase(),
         password: hashedPassword,
         active: userActive,
-        lastActive: new Date()
+        lastActive: new Date(),
       },
       include: {
         badges: {
           include: {
-            badge: true
-          }
-        }
-      }
+            badge: true,
+          },
+        },
+      },
     });
 
     // Assign badge to user
     await prisma.userBadge.create({
       data: {
         userId: newUser.id,
-        badgeId: badgeId
-      }
+        badgeId: badgeId,
+      },
     });
 
     // Fetch user with badge
@@ -120,29 +120,31 @@ export const createUser = async (req: AuthenticatedRequest, res: Response) => {
       include: {
         badges: {
           include: {
-            badge: true
-          }
-        }
-      }
+            badge: true,
+          },
+        },
+      },
     });
 
     return res.status(201).json({
       success: true,
-      message: 'User created successfully',
+      message: "User created successfully",
       user: {
         id: userWithBadge!.id,
         name: userWithBadge!.name,
         email: userWithBadge!.email,
-        active: userWithBadge!.active ? 'active' : 'inactive',
-        role: userWithBadge!.badges.map(ub => ub.badge.displayName).join(', ')
-      }
+        active: userWithBadge!.active ? "active" : "inactive",
+        role: userWithBadge!.badges
+          .map((ub) => ub.badge.displayName)
+          .join(", "),
+      },
     });
   } catch (error) {
-    console.error('Error creating user:', error);
+    console.error("Error creating user:", error);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
-      message: 'Failed to create user'
+      error: "Internal server error",
+      message: "Failed to create user",
     });
   }
 };
@@ -159,32 +161,32 @@ export const getUsers = async (req: AuthenticatedRequest, res: Response) => {
       include: {
         badges: {
           include: {
-            badge: true
-          }
-        }
-      }
+            badge: true,
+          },
+        },
+      },
     });
 
     // Format response with id, name, email, active, role, and lastActive
-    const formattedUsers = users.map(user => ({
+    const formattedUsers = users.map((user) => ({
       id: user.id,
       name: user.name,
       email: user.email,
-      active: user.active ? 'active' : 'inactive',
-      role: user.badges.map(ub => ub.badge.displayName).join(', '),
-      lastActive: user.lastActive
+      active: user.active ? "active" : "inactive",
+      role: user.badges.map((ub) => ub.badge.displayName).join(", "),
+      lastActive: user.lastActive,
     }));
 
     return res.status(200).json({
       success: true,
-      users: formattedUsers
+      users: formattedUsers,
     });
   } catch (error) {
-    console.error('Error fetching users:', error);
+    console.error("Error fetching users:", error);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
-      message: 'Failed to fetch users'
+      error: "Internal server error",
+      message: "Failed to fetch users",
     });
   }
 };
@@ -203,19 +205,19 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
     if (isNaN(userId)) {
       return res.status(400).json({
         success: false,
-        error: 'Invalid user ID'
+        error: "Invalid user ID",
       });
     }
 
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
-      where: { id: userId }
+      where: { id: userId },
     });
 
     if (!existingUser) {
       return res.status(404).json({
         success: false,
-        error: 'User not found'
+        error: "User not found",
       });
     }
 
@@ -223,20 +225,20 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
     const updateData: any = {};
 
     if (name !== undefined) {
-      if (typeof name !== 'string' || name.trim() === '') {
+      if (typeof name !== "string" || name.trim() === "") {
         return res.status(400).json({
           success: false,
-          error: 'Name must be a non-empty string'
+          error: "Name must be a non-empty string",
         });
       }
       updateData.name = name.trim();
     }
 
     if (email !== undefined) {
-      if (typeof email !== 'string' || email.trim() === '') {
+      if (typeof email !== "string" || email.trim() === "") {
         return res.status(400).json({
           success: false,
-          error: 'Email must be a non-empty string'
+          error: "Email must be a non-empty string",
         });
       }
       // Check if email is already in use by another user
@@ -244,26 +246,26 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
       if (!emailRegex.test(email)) {
         return res.status(400).json({
           success: false,
-          error: 'Email must be a valid email address'
+          error: "Email must be a valid email address",
         });
       }
       const emailExists = await prisma.user.findUnique({
-        where: { email: email.trim().toLowerCase() }
+        where: { email: email.trim().toLowerCase() },
       });
       if (emailExists && emailExists.id !== userId) {
         return res.status(400).json({
           success: false,
-          error: 'Email is already in use by another user'
+          error: "Email is already in use by another user",
         });
       }
       updateData.email = email.trim().toLowerCase();
     }
 
     if (password !== undefined) {
-      if (typeof password !== 'string' || password.trim() === '') {
+      if (typeof password !== "string" || password.trim() === "") {
         return res.status(400).json({
           success: false,
-          error: 'Password must be a non-empty string'
+          error: "Password must be a non-empty string",
         });
       }
       // Hash the new password
@@ -272,10 +274,10 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
     }
 
     if (active !== undefined) {
-      if (typeof active !== 'boolean') {
+      if (typeof active !== "boolean") {
         return res.status(400).json({
           success: false,
-          error: 'Active must be a boolean value'
+          error: "Active must be a boolean value",
         });
       }
       updateData.active = active;
@@ -288,44 +290,44 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
       include: {
         badges: {
           include: {
-            badge: true
-          }
-        }
-      }
+            badge: true,
+          },
+        },
+      },
     });
 
     // Handle badge update separately if provided
     if (badgeId !== undefined) {
-      if (typeof badgeId !== 'number') {
+      if (typeof badgeId !== "number") {
         return res.status(400).json({
           success: false,
-          error: 'Badge ID must be a number'
+          error: "Badge ID must be a number",
         });
       }
 
       // Verify badge exists
       const badge = await prisma.badge.findUnique({
-        where: { id: badgeId }
+        where: { id: badgeId },
       });
 
       if (!badge) {
         return res.status(400).json({
           success: false,
-          error: 'Invalid badge ID - badge does not exist'
+          error: "Invalid badge ID - badge does not exist",
         });
       }
 
       // Remove existing badges
       await prisma.userBadge.deleteMany({
-        where: { userId: userId }
+        where: { userId: userId },
       });
 
       // Assign new badge
       await prisma.userBadge.create({
         data: {
           userId: userId,
-          badgeId: badgeId
-        }
+          badgeId: badgeId,
+        },
       });
 
       // Fetch updated user with new badge
@@ -334,42 +336,44 @@ export const updateUser = async (req: AuthenticatedRequest, res: Response) => {
         include: {
           badges: {
             include: {
-              badge: true
-            }
-          }
-        }
+              badge: true,
+            },
+          },
+        },
       });
 
       return res.status(200).json({
         success: true,
-        message: 'User updated successfully',
+        message: "User updated successfully",
         user: {
           id: userWithNewBadge!.id,
           name: userWithNewBadge!.name,
           email: userWithNewBadge!.email,
-          active: userWithNewBadge!.active ? 'active' : 'inactive',
-          role: userWithNewBadge!.badges.map(ub => ub.badge.displayName).join(', ')
-        }
+          active: userWithNewBadge!.active ? "active" : "inactive",
+          role: userWithNewBadge!.badges
+            .map((ub) => ub.badge.displayName)
+            .join(", "),
+        },
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: 'User updated successfully',
+      message: "User updated successfully",
       user: {
         id: updatedUser.id,
         name: updatedUser.name,
         email: updatedUser.email,
-        active: updatedUser.active ? 'active' : 'inactive',
-        role: updatedUser.badges.map(ub => ub.badge.displayName).join(', ')
-      }
+        active: updatedUser.active ? "active" : "inactive",
+        role: updatedUser.badges.map((ub) => ub.badge.displayName).join(", "),
+      },
     });
   } catch (error) {
-    console.error('Error updating user:', error);
+    console.error("Error updating user:", error);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
-      message: 'Failed to update user'
+      error: "Internal server error",
+      message: "Failed to update user",
     });
   }
 };
@@ -387,67 +391,67 @@ export const deleteUser = async (req: AuthenticatedRequest, res: Response) => {
     if (isNaN(userId)) {
       return res.status(400).json({
         success: false,
-        error: 'Invalid user ID'
+        error: "Invalid user ID",
       });
     }
 
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
-      where: { id: userId }
+      where: { id: userId },
     });
 
     if (!existingUser) {
       return res.status(404).json({
         success: false,
-        error: 'User not found'
+        error: "User not found",
       });
     }
 
     // Delete related records first to avoid foreign key constraint issues
     // Delete user badges
     await prisma.userBadge.deleteMany({
-      where: { userId: userId }
+      where: { userId: userId },
     });
 
     // Delete user documents
     await prisma.document.deleteMany({
-      where: { authorId: userId }
+      where: { authorId: userId },
     });
 
     // Delete or update registrations (depending on business logic)
     // For now, we'll set clientId to null for registrations
     await prisma.registration.updateMany({
       where: { clientId: userId },
-      data: { clientId: null }
+      data: { clientId: null },
     });
 
     // Update registration documents where user was uploader
     await prisma.registrationDocument.updateMany({
       where: { uploadedBy: userId },
-      data: { uploadedBy: null }
+      data: { uploadedBy: null },
     });
 
     // Update registration documents where user was verifier
     await prisma.registrationDocument.updateMany({
       where: { verifiedBy: userId },
-      data: { verifiedBy: null }
+      data: { verifiedBy: null },
     });
 
     // Now delete the user
     await prisma.user.delete({
-      where: { id: userId }
+      where: { id: userId },
     });
 
     return res.status(200).json({
       success: true,
-      message: 'User deleted successfully'
+      message: "User deleted successfully",
     });
   } catch (error) {
-    console.error('Error deleting user:', error);
+    console.error("Error deleting user:", error);
     return res.status(500).json({
       success: false,
-      error: 'Internal server error',
-      message: 'Failed to delete user'
+      error: "Internal server error",
+      message: "Failed to delete user",
     });
   }
 };
